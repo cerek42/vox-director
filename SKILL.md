@@ -197,8 +197,9 @@ other two, so switching providers needs one edit. Nano Banana 2 is not on the Hi
 (it answered `model_disabled` on 2026-12-04): for Nano Banana use the CLI or Kie.
 
 - Pick `higgsfield_cli` unless the app credits are low. Pick `kie` for Nano Banana billed in
-  USD. Pick `higgsfield_api` for Seedream or the cheap Z-Image drafts; its wallet is separate
-  from the app credits.
+  USD (a full collage poster was made this way). Pick `higgsfield_api` for Seedream or cheap
+  Z-Image drafts; so far it has made one plain Z-Image test picture, no collage poster, and
+  Seedream refused for a low API balance while the app still had credits.
 - `higgsfield_api` and `kie` go through the motion library's clients: each image is priced
   first, refused past `usd_cap` (beats.json, env `VOX_USD_CAP`, default $1.00) or past the
   library's caps (per call, per video, per day, PAUSE file), and booked to the library's

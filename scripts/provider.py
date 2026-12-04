@@ -242,7 +242,8 @@ def _client(name):
 
 def _call(fn, *a, **kw):
     """Run a client function. The clients stop with sys.exit on any refusal or HTTP
-    error; turn that into ProviderError so one bad job never kills the batch."""
+    error, and a timeout or dropped connection raises OSError; turn all of that into
+    ProviderError so one bad call never kills the batch (and paid jobs still download)."""
     err = io.StringIO()
     try:
         with contextlib.redirect_stderr(err):
@@ -250,6 +251,8 @@ def _call(fn, *a, **kw):
     except SystemExit as e:
         msg = e.code if isinstance(e.code, str) else err.getvalue().strip()
         raise ProviderError(msg or f"library client stopped (exit {e.code})")
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise ProviderError(f"library client error: {type(e).__name__}: {e}")
     if err.getvalue():
         sys.stderr.write(err.getvalue())
     return out
@@ -427,7 +430,7 @@ class HiggsfieldAPIProvider(LibraryProvider):
             return {"status": "completed", "output": None, "error": "dry run"}
         try:
             s = _call(self.higgs.call, "GET", f"{self.higgs.BASE}/requests/{job_id}/status")
-        except ProviderError as e:
+        except Exception as e:                         # any polling error: keep polling
             return {"status": "pending", "output": None, "error": str(e)}   # transient: keep polling
         st = str(s.get("status", "")).lower()
         if st == "completed":
@@ -518,7 +521,7 @@ class KieProvider(LibraryProvider):
             return {"status": "completed", "output": None, "error": "dry run"}
         try:
             state, urls, d = _call(self.kie.poll, job_id)
-        except ProviderError as e:
+        except Exception as e:                         # any polling error: keep polling
             return {"status": "pending", "output": None, "error": str(e)}
         if state == "success":
             return {"status": "completed" if urls else "failed", "output": urls[0] if urls else None,

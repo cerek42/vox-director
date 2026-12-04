@@ -36,17 +36,20 @@ Higgsfield also has `image_background_remover` (1 credit). It is not used: Visio
 
 ## Higgsfield API and Kie.ai (providers `higgsfield_api`, `kie`)
 
-1. **The API wallet is not the app credits.** On 2026-12-04 every API job failed with "Your
-   credit balance is too low" while the CLI still had app credits. The failure is free; the
-   provider books a refund row and does not resubmit.
-2. **Nano Banana is not on the Higgsfield API.** `nano-banana-2/text-to-image`,
+1. **The API may say the balance is too low while the CLI still has app credits.** Seen on
+   2026-12-04: two Seedream jobs ($0.054) failed with "Your credit balance is too low", while a
+   $0.015 Z-Image job went through minutes later. The failure is free; the provider books a
+   refund row and does not resubmit it.
+2. **Z-Image Turbo failed on the full collage prompt** (1,723 characters, "Generation failed",
+   twice) and worked on a short plain prompt. Cause unknown; the default model is Seedream.
+3. **Nano Banana is not on the Higgsfield API.** `nano-banana-2/text-to-image`,
    `nano-banana-pro` and `nano-banana-pro/edit` answer 503 `model_disabled` on the estimate
    call; `GET /models` does not list them. Use the CLI or Kie for Nano Banana.
-3. **The API ignores unknown body fields.** To learn a model's fields, send a wrong type to the
+4. **The API ignores unknown body fields.** To learn a model's fields, send a wrong type to the
    free estimate call: a known field is refused with its allowed values. The Seedream and Qwen
    edit endpoints take no `aspect_ratio`; text-to-image Seedream takes no `image_urls`.
-4. **Image estimates answer `{"usd": "0.054"}`**, a string. The provider reads it.
-5. **Kie ids have no `google/` prefix for Nano Banana 2**: `nano-banana-2`, `nano-banana-2-1`.
+5. **Image estimates answer `{"usd": "0.054"}`**, a string. The provider reads it.
+6. **Kie ids have no `google/` prefix for Nano Banana 2**: `nano-banana-2`, `nano-banana-2-1`.
    Kie's resolution values are upper case (`1K`); its default output is jpg, so the provider
    asks for png.
 

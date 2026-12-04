@@ -53,8 +53,8 @@ be code. No AI video clips, no image-to-video, no lip-synced hosts. No generated
   per-video check its own batch command lacks, and a balance check before each image.
 - They skip the library's interactive "type yes" step (the clients are imported, not run),
   so the paid run needs the owner's yes to the `VOX_DRY_RUN=1` total first.
-- The clients stop with `sys.exit`; the provider turns that into `ProviderError`, so one
-  refusal never ends a batch. A failed Higgsfield API job gets the library's refund row
+- The clients stop with `sys.exit` (and a timeout raises `OSError`); the provider turns both
+  into `ProviderError`, so one refusal or network error never ends a batch. A failed Higgsfield API job gets the library's refund row
   ("assumed not charged"). A failure marked final (an empty wallet) is not resubmitted.
 - Models, confirmed 2026-12-04. Higgsfield API: `GET /models` and the free estimate call
   (a wrong type on a known field is refused; unknown fields are silently ignored, so only
@@ -159,15 +159,19 @@ be code. No AI video clips, no image-to-video, no lip-synced hosts. No generated
 
 - `kie`: one poster (`nano-banana-2`, 1K, 16:9), 1376x768 PNG. Booked $0.04 (8 credits) on the
   shared ledger; Kie charged exactly 8 credits.
-- `higgsfield_api`: no image. Seedream failed twice with "Your credit balance is too low" (the
-  API wallet is separate from the app credits the CLI uses); one `z-image/turbo` try failed
-  twice with "Generation failed". Each failure got its refund row, so the net booked is $0.
+- `higgsfield_api`: one plain test picture (`z-image/turbo`, "a red apple on a wooden table",
+  1280x720 PNG), booked $0.015 on the shared ledger. No collage poster: Seedream failed twice
+  with "Your credit balance is too low" (the CLI still had app credits), and `z-image/turbo`
+  failed twice on the 1,723-character collage prompt with "Generation failed" (cause
+  unknown). Every failure got its refund row.
 - Free checks: dry runs on both, the `usd_cap` refusal, the library per-video refusal, a
-  missing library, a disabled model and a foreign model id.
+  missing library, a disabled model and a foreign model id; with a stub client, a polling
+  timeout (kept polling) and an empty-wallet failure (not resubmitted).
 
 ## Not done or not tested
 
-- `higgsfield_api`: no image generated yet (wallet). `nano-banana-2-1` on Kie: priced only.
+- `higgsfield_api`: no collage poster yet; Seedream never generated (low API balance).
+  `nano-banana-2-1` on Kie: from the docs, priced only.
 - C-roll and the style bake-off: requests validated with `VOX_DRY_RUN=1`, no image generated.
 - `extract_elements.py` and `kenburns.py`: not run.
 - `nano_banana_2_lite`: priced (1 credit) but not generated.
