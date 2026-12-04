@@ -240,19 +240,21 @@ class Piece:
 
 
 def entrance(kind, t0, x, y, W, H):
-    """Keyframes for one arrival. Every entrance ends at scale 1, angle 0, in place."""
-    if kind == "slap":                    # from big, snaps down with a small overshoot
+    """Keyframes for one arrival. Every entrance ends at scale 1, angle 0, in place.
+    No overshoot easing on a piece: a scale dip below 1 or a position overshoot would show
+    the blurred spot underneath. The impact shake gives the snap instead."""
+    if kind == "slap":                    # from big, snaps down
         return [(t0, x, y, 1.45, -4, 0, "out"), (t0 + 0.04, x, y, 1.45, -4, 1, "out"),
-                (t0 + 0.28, x, y, 1.0, 0, 1, "back")]
+                (t0 + 0.28, x, y, 1.0, 0, 1, "out")]
     if kind == "fly":                     # from the nearest side edge
         frm = -W * 0.35 if x < W / 2 else W * 1.35
         return [(t0, frm, y, 1.0, 10 if x > W / 2 else -10, 1, "out"),
-                (t0 + 0.55, x, y, 1.0, 0, 1, "back")]
+                (t0 + 0.55, x, y, 1.0, 0, 1, "out")]
     if kind == "drop":
         return [(t0, x, -H * 0.4, 1.0, 0, 1, "linear"), (t0 + 0.6, x, y, 1.0, 0, 1, "bounce")]
     if kind == "settle":                  # a big paper mass dropped onto the table
         return [(t0, x, y, 1.07, 1.5, 0, "out"), (t0 + 0.05, x, y, 1.07, 1.5, 1, "out"),
-                (t0 + 0.4, x, y, 1.0, 0, 1, "back")]
+                (t0 + 0.4, x, y, 1.0, 0, 1, "out")]
     # pop: appears larger and opaque in place, settles down to size (never below 1)
     return [(t0, x, y, 1.3, 5, 0, "out"), (t0 + 0.03, x, y, 1.3, 5, 1, "out"),
             (t0 + 0.4, x, y, 1.0, 0, 1, "out")]

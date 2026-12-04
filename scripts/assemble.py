@@ -118,7 +118,9 @@ def run(project_dir):
         chain.append(f"{prev}[{i + 1}:v]overlay=0:0:enable='between(t,{s:.3f},{e:.3f})'{lbl}")
         prev = lbl
     chain.append(f"{prev}null[v]")
-    chain.append(f"[{narr_idx}:a]volume={voice_vol},apad,atrim=0:{total:.3f}[narr]")
+    # loudness: -16 LUFS integrated, -1.5 dBTP peak (a web/YouTube-style level)
+    chain.append(f"[{narr_idx}:a]loudnorm=I=-16:TP=-1.5:LRA=11,volume={voice_vol},"
+                 f"aresample=44100,apad,atrim=0:{total:.3f}[narr]")
     if music:
         inputs += ["-i", music]
         chain.append("[narr]asplit=2[nA][nB]")

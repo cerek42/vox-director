@@ -32,7 +32,7 @@ be code. No AI video clips, no image-to-video, no lip-synced hosts. No generated
   (beats.json, env `VOX_CREDIT_CAP`, default 20). `VOX_DRY_RUN=1` prices and validates without
   creating anything.
 - `run_jobs`: never resubmits a stalled job (it may still bill); resubmits a failed job at most
-  once, through the cap; a refused submit no longer crashes the batch.
+  once, through the cap; a refused or failed create no longer abandons the rest of the batch.
 - No Kie provider (optional; not added).
 
 ### Background removal
@@ -53,7 +53,8 @@ be code. No AI video clips, no image-to-video, no lip-synced hosts. No generated
   pieces, their spots are blurred on the backdrop, each piece lands back in place (pop, slap,
   fly-in, drop, or "settle" for one big mass) on the narration's word onsets, code-drawn
   `stamp` labels slap in, and a code camera (static, push_in, pull_out, pan, tilt, parallax,
-  impact shake) runs on top. Shots can be code crops of a sibling poster (`from`, `crop`), so a
+  impact shake) runs on top. Pieces use no overshoot easing (a dip below full size or a
+  position overshoot would show the blurred spot); only the stamps snap with overshoot. Shots can be code crops of a sibling poster (`from`, `crop`), so a
   detail shot costs no image. Instances over 45% of the frame are split into connected parts;
   a solid collage mass up to 80% lands as one piece.
 - `scripts/motion.py` (engine primitives) and `scripts/confetti.py` unchanged;
@@ -65,8 +66,8 @@ be code. No AI video clips, no image-to-video, no lip-synced hosts. No generated
   real audio, shot durations shared from those spans. The key (`ELEVENLABS_API_KEY`) is read at
   runtime from the environment, `VOX_ENV_FILE` or the repo `.env` (`scripts/envkeys.py`) and
   never printed or written.
-- Voice: the motion library's `voices.json` has no "Chris" profile, so the default is its
-  approved "liam" profile (stock voice `TX3LPaxmHKxFdv7VOQHJ`, `eleven_v4`, stability 0.45,
+- Voice: the owner's voice profiles have no "Chris" entry, so the default is the approved
+  "liam" profile (stock voice `TX3LPaxmHKxFdv7VOQHJ`, `eleven_v4`, stability 0.45,
   similarity 0.8, style 0.2, tempo 1.1; timestamps scaled by the tempo).
 - Character cap `voice_char_cap` (default 1000), checked before the call, no automatic retry,
   same text reuses the saved audio. `--placeholder` makes a free macOS `say` stand-in for dry
@@ -85,7 +86,8 @@ be code. No AI video clips, no image-to-video, no lip-synced hosts. No generated
 
 ### Assembly and branding
 - `scripts/assemble.py` rewritten: shots laid on the measured narration timeline with exact
-  frame counts, one continuous narration track, optional ducked `music_path`, no BGM required.
+  frame counts, one continuous narration track normalised to -16 LUFS, optional ducked
+  `music_path`, no BGM required.
 - Watermark removed: the overlay step in `assemble.py` and `render_watermark()` in
   `text_overlay.py`.
 - Removed vendor links, credits and upsells: README (badges, Atlas links with tracking
@@ -110,9 +112,12 @@ be code. No AI video clips, no image-to-video, no lip-synced hosts. No generated
 
 "What a management fee is in private equity", 16:9, `newsprint-editorial` theme.
 - Film: 22.9 s, 1920x1080, 24 fps, 7 shots from 5 generated posters (2 shots are code crops).
-- Spend: 9 Higgsfield credits (6 images: 5 posters plus 1 re-roll of poster 5), account
-  balance 245 before and 236 after; 375 ElevenLabs characters, one call.
-- Dead-air check (motion library `tools/idle-gaps`): 0 gaps of 2.5 s or more, 0 fails.
+- Spend: 9 Higgsfield credits (6 images: 5 posters plus 1 re-roll of poster 5); 375
+  ElevenLabs characters, one call.
+- Dead-air check (an external idle-gap tool): 0 gaps of 2.5 s or more, 0 fails, at the
+  default and at a stricter setting. Counting only cuts and piece landings (camera ignored),
+  the longest wait mid-film is 2.25 s.
+- Narration level after loudness normalisation: mean -17.4 dB, max -1.4 dB.
 
 ## Not done or not tested
 

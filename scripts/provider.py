@@ -130,7 +130,12 @@ class HiggsfieldCLIProvider(Provider):
             return jid
         # book BEFORE creating: if the response cannot be read, the charge is still counted
         self._book(model, price, None, note=prompt[:60])
-        jid = higgsfield_cli.create(model, prompt, **params)
+        try:
+            jid = higgsfield_cli.create(model, prompt, **params)
+        except higgsfield_cli.HiggsfieldError as e:
+            raise ProviderError(f"create failed (its cost stays booked; check "
+                                f"`higgsfield generate list --image`): {e}")
+        self._book(model, 0.0, jid, note="job id for the booking above")
         print(f"  [higgsfield] {model} job {jid}: {price:g} credits "
               f"(project total {self.spent():g} of cap {self.cap:g})")
         return jid
