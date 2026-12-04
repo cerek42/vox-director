@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Text overlays via Pillow -> transparent PNG (this ffmpeg has no libass/drawtext,
-so captions/watermark are rendered as images and composited with `overlay`).
+Text overlays via Pillow -> transparent PNG (works on an ffmpeg without libass or
+drawtext: captions are rendered as images and composited with `overlay`).
 """
 import os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -149,20 +149,5 @@ def render_title(text, out_path, W=1080, H=1920, sub=None):
         sf = _font(FONT_REG, int(size * 0.4))
         sw = d.textlength(sub, font=sf)
         d.text(((W - sw) / 2, y + 6), sub, font=sf, fill=(150, 40, 30, 255))
-    img.save(out_path)
-    return out_path
-
-
-def render_watermark(text, out_path, W=1920, H=1080):
-    # cream text + ink edge (no black box), consistent across caption styles
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    size = int(min(W, H) * 0.022)
-    fnt = _font(FONT_REG, size)
-    tw = d.textlength(text, font=fnt)
-    x, y = W - tw - 30, H - size - 30
-    ow = max(2, round(size * 0.14))
-    d.text((x, y), text, font=fnt, fill=(250, 244, 232, 225),
-           stroke_width=ow, stroke_fill=(18, 12, 8, 205))
     img.save(out_path)
     return out_path

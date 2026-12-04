@@ -1,18 +1,49 @@
-# Advanced: element-level motion collage (local keyframe engine)
+# The local engine: all motion in code
 
-Use this when the standard whole-poster animation isn't dramatic enough — when you want the
-**pieces-fly-in-and-assemble** look (à la cr7v2), or you must animate **real people with full
-control and zero content filters**. The video model is not used here at all; frames are drawn
-locally, so nothing is blocked and everything is exact and reproducible.
+No video model is used anywhere in this fork. Frames are drawn with Pillow and piped to
+ffmpeg, so nothing is blocked by a content filter and every frame is exact and reproducible.
 
-The tradeoff: it's **hands-on**. Cutting the pieces and hand-placing each element's keyframes
-is the bulk of the work — decomposition and hand-placement are where most of the time goes. The engine is
-reusable; the per-video layout is manual (until an LLM auto-layout layer exists).
+## Automated: `scripts/local_clips.py` (the standard path)
 
-## Two stages
+Run after `audio.py`. For each shot:
 
-### 1. `extract_elements.py` — cut the poster into pieces
-Reads `<project>/elements_spec.json`:
+1. **Canvas.** The poster is cover-fitted to the film frame, or cropped from a sibling shot's
+   poster (`"from": "a"`, `"crop": "auto"` or `[x0, y0, x1, y1]` fractions).
+2. **Pieces.** `scripts/cutout.py` runs Apple Vision's foreground-instance mask (free, local,
+   macOS 14+) and writes one full-frame RGBA mask per instance. Instances between 0.8% and 45%
+   of the frame become pieces (biggest first, at most `max_pieces`). An instance over 45% is
+   split into its connected parts after an erosion; if nothing usable is left and the mass is
+   at most 80% of the frame, the whole mass lands as one piece ("settle" entrance).
+3. **Backdrop.** The poster with each piece's spot blurred (radius 12). Colour and light are
+   kept, so there is no dark or bright patch, and the sharp piece "focuses" the spot when it
+   lands. (Upstream lesson: dimming or lightening the spot shows a patch; blurring does not.)
+4. **Arrivals.** The first piece lands right after the cut; the rest are spread evenly to the
+   end of the shot and snap to the nearest word onset (within 0.35 s). Entrances cycle through
+   pop, slap, fly-in and drop, and every one ends at scale 1, angle 0, exactly in place, so the
+   assembled frame is the original poster. Settled pieces sway slightly.
+5. **Stamps.** `stamp` text is drawn in code on a torn cream label with an accent strip
+   (DIN Condensed Bold) and slaps in as one more arrival. Keep `stamp_pos` off the headline.
+6. **Camera.** `camera_move`: `static` (1.0 to 1.015 zoom), `push_in` (1.0 to 1.07),
+   `pull_out`, `pan` and `tilt` (5% travel at 1.07 zoom), `parallax` (slow drift at 1.05), plus
+   a decaying impact shake on every arrival. The frame is sampled from the full canvas, so no
+   edge is ever revealed.
+
+Pieces and masks are cached per shot under `out/<project>/layers/<shot>/`; delete that folder
+after changing a poster.
+
+### Known limits
+
+- Big pieces leave a big blurred spot until they land. With few pieces in a long shot, a spot
+  can wait 1.5 to 2.5 s. Split long beats into two shots.
+- A detail crop of a 1k poster is soft above about 2x zoom.
+- An auto crop can cut headline text; check the contact sheet and give an explicit crop.
+
+## Manual: hand-placed elements (advanced)
+
+When you want to choreograph every piece yourself:
+
+### 1. `extract_elements.py`: cut the poster into pieces
+Reads `<project>/elements_spec.json` (example: `examples/cr7-act.elements_spec.json`):
 ```json
 {"card": "<poster.png>",
  "elements": [
@@ -20,54 +51,21 @@ Reads `<project>/elements_spec.json`:
    {"name": "title", "bbox": [x0,y0,x1,y1], "mode": "crop"}
  ]}
 ```
-- `crop` — rectangle kept as-is (newspaper strips, text blocks). Faster, cleaner.
-- `cutout` — crop → `youchuan/v8.1/remove-background` → transparent PNG (figures, trophies,
-  stickers).
-- `erase` — optional feathered regions to delete after cutout, in CARD coords. Needed when
-  the cutout drags in a neighbor (e.g. the player cutout also grabbed the trophy → erase the
-  trophy's box so it doesn't double with the separately-animated trophy).
+- `crop`: rectangle kept as-is (newspaper strips, text blocks).
+- `cutout`: crop, then local background removal (`cutout.remove_bg`, Apple Vision).
+- `erase`: optional feathered regions to delete after the cut-out, in CARD coords (when the
+  cut-out drags in a neighbour that is animated separately).
 - Pick bboxes by overlaying a labeled grid on the poster and reading coordinates.
-- Clean residue: background-removal leaves color edges/ghosts — connected-components (keep the
-  largest blob), color-key, or geometric masks.
 
-### 2. `motion.py` — animate the pieces
-- **`Layer(img, keys, sway, pulse, shadow)`** — each element. `keys` is a list of
-  `dict(t, x, y, s, r, a, e)`: time, center x/y, scale, rotation, alpha, and the segment's
-  easing. `sway`+`pulse` add a low-frequency wobble / scale-breath so settled pieces aren't
-  dead-still.
-- **Easings**: `smooth/in/out` (normal), `back` (settle with slight overshoot — the paper
-  "snap" feel), `bounce` (drop-in). NOTE: `back` overshoots the target, so on scale it can dip
-  below 1.0 and briefly reveal a copy — use `out` for scale-settles over a full backdrop.
-- **Entrance helpers**: `fly_in(t0,x,y,W,H,frm,spin)` (off-screen fly + overshoot),
-  `slap(t0,x,y)` (from enlarged → snap in), `drop(...)` (bounce down),
-  `pop_settle(t0,x,y)` (focus-pop in place — opaque, scale 1.35→1.0, no off-screen travel, so
-  it never ghosts against a full backdrop).
-- **Procedural VFX** (drawn in code, keyed to the beat's palette): `starburst`, `Confetti`.
-  Confetti drifting throughout is a big part of the tactile energy.
-- **Camera**: `cam()` = slow zoom + impact shake (exponential-decay sine on entrances) + whip
-  between beats (sample from a 1.2× overscan canvas with directional blur — never affine
-  translate, or you reveal black edges).
-- **Render**: Pillow draws each frame, piped as rawvideo to ffmpeg. Supports `--only` to
-  re-render selected shots.
+### 2. `motion.py`: animate the pieces
+- **`Layer(img, keys, sway, pulse, shadow)`**: `keys` is a list of `dict(t, x, y, s, r, a, e)`
+  (time, centre, scale, rotation, alpha, easing).
+- **Easings:** `smooth`, `in`, `out`, `back` (settle with overshoot), `bounce`.
+- **Entrances:** `fly_in`, `slap`, `drop`, `pop_settle`.
+- **VFX:** `starburst`, `Confetti`. **Camera:** `cam()` (slow zoom plus impact shake).
+- `motion.py`'s own `render()` is upstream's one hard-coded demo act; use its primitives for
+  your own act.
 
-## Making the assembly reconstruct the ORIGINAL poster
-
-The key lesson: if you scatter pieces into a *new* arrangement on a new background, the result
-stops looking like the source poster (the user will notice). To avoid that:
-- Elements rest at their **original positions** on the card (bbox center × canvas scale). The
-  canvas aspect must match the card (e.g. 3:4), so the assembled frame == the original poster.
-- Use the **original poster as the backdrop** so context/background matches.
-- **Placeholder problem**: before a flying element lands, its home spot on the backdrop would
-  show a copy (ghost). Dimming/lightening that region makes a visible dark/bright patch
-  (worse on off-color backgrounds). The fix that works: **blur that region only** — luminance
-  and color are preserved (no patch), and the sharp element flies in to "focus" it. Or inpaint
-  the region to clean background.
-
-## When NOT to bother
-If the content is non-real and "living poster" motion is enough, stay on the standard path —
-it's one prompt and fully automated. The local engine is worth it for hero pieces, real
-people, or when a client specifically wants the fragment-assembly aesthetic.
-
-Scripts: `extract_elements.py`, `motion.py`, plus `confetti.py` (overlay asset), `kenburns.py`
-(pure-ffmpeg fallback when no AI motion is available), and `mg_scrapbook.py` (a lighter
-"tilted cards on a desk + confetti + whip + ending layout" assembler).
+Scripts: `extract_elements.py`, `motion.py`, `confetti.py` (overlay clip generator) and
+`kenburns.py` (a plain ffmpeg zoom per shot; simplest, but a slow zoom alone usually reads as
+dead air on shots longer than about 4 s).

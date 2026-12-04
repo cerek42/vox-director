@@ -73,6 +73,10 @@ CLOSE of the key element — generate two posters for that beat).
 Rule: **uniform translate + uniform scale = safe** (text scales/moves as one piece);
 **anything that warps perspective, blurs, or rotates text off-axis = banned.**
 
+In this fork every move is drawn in code by `local_clips.py` (`element` is not a code move;
+use pieces and stamps instead). The last column is upstream's video-model phrasing, kept for
+reference only.
+
 | ✅ safe (token) | realize on flat art | job | i2v phrasing |
 |---|---|---|---|
 | `static` | no transform, tiny element float | let a stat/quote land | "locked-off static, only subtle paper flutter, text fixed" |
@@ -91,22 +95,11 @@ fight them (that's the point of the mode). `whip` also works well as a fast betw
 transition. If you just want a dolly-in's *feel* cleanly, a 2D `push_in` scales text as one
 piece and never warps.
 
-### Element motion (what moves inside — a SEPARATE axis from camera) ⭐ THE ENERGY ENGINE
-**We tested this on our own stack (2026-07-10) — it is where dynamism actually comes from, and
-rich motion is SAFE.** A single collage keyframe animated with "the goat bobs, both traders
-gesture, coins & shells scatter, AND a cut-out paper bird flaps across the whole frame" stayed
-perfectly flat, text intact — and looked great. The Tang film already did this (paper crane
-across frame). So **do NOT limit to one gentle verb.** `element_motion` is **AI's per-beat creative call — write
-what actually fits THIS scene**, and make it rich (multiple things moving). It is safe to be bold.
-Shot size gates it (WIDE → several elements move; CLOSE → that one thing animates strongly).
-- **Encouraged (safe + punchy):** multiple elements move at once · coins/petals/scraps scatter &
-  burst · elements pop/slide/flap/hinge in · drift · sway · flutter · pulse.
-- **A "hero" traveling element** (a bird/plane/coin/arrow flying across the frame) is a great
-  **occasional punch on a key beat — NOT every shot** (a flyer in every frame reads as a formula).
-  Use it where it earns the moment; let most beats just move their own elements richly.
-- **The ONLY real limits** (verified): keep it **rigid paper** (cut-outs slide/flap/scatter — no
-  organic melting/`morph`/`warp`/body-horror), keep **text stable**, keep **flat 2D**.
-- Camera and element motion are independent — one camera move + as much *element* motion as you like.
+### Element motion: in this fork, pieces and stamps
+Upstream wrote an `element_motion` sentence per shot for its video model. Here the energy comes
+from the poster's own pieces landing on the words (as many as Vision finds, up to
+`max_pieces`) plus code `stamp` labels for numbers and key terms. More separable pieces in the
+poster means more motion. `element_motion` is ignored.
 
 ### Anti-monotony (biggest quality lever)
 Every beat is a similar-looking poster, so **no two adjacent beats use the same camera move;

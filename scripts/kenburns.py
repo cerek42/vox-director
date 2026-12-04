@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Ken-Burns fallback clip stage (NO AI video model): turn each beat's keyframe
-into a slow moving clip with ffmpeg zoompan. Use when AI i2v models refuse the
-content (e.g. real-celebrity / brand collage cards get blocked by both Omni and
-Seedance for likeness / digital-rights reasons).
+Ken-Burns clip stage (pure ffmpeg, no model): turn each shot's keyframe into a
+slow moving clip with zoompan. The simplest code-motion option; local_clips.py
+is the default and does far more (cut-out pieces arrive on the words). Run it
+after audio.py so each shot's "dur" matches the narration. A slow zoom alone
+will usually fail the dead-air check on shots longer than about 4 s.
 
 Each card: a blurred cover fills the frame behind the sharp, fully-visible card,
 then a slow push-in/out (direction alternates per beat) gives it life.
@@ -76,7 +77,8 @@ def run(project_dir, only=None):
 
 
 if __name__ == "__main__":
-    proj = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-        os.path.dirname(__file__), "..", "out", "ronaldo")
+    if len(sys.argv) < 2:
+        sys.exit("usage: python3 kenburns.py <project_dir> [shotkeys]")
+    proj = sys.argv[1]
     only = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
     run(os.path.abspath(proj), only=only)

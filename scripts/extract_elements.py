@@ -6,7 +6,8 @@ Extract independent collage elements from a static card (the core of the
 Reads <project>/elements_spec.json:
   {"card": "<png>", "elements": [{"name","bbox":[x0,y0,x1,y1],"mode":"cutout|crop"}]}
  - crop : rectangle crop kept as-is (newspaper strips / text blocks)
- - cutout: crop -> youchuan remove-background -> transparent PNG (figures/trophies/stickers)
+ - cutout: crop -> local background removal (Apple Vision, scripts/cutout.py; free)
+           -> transparent PNG (figures/trophies/stickers)
 
 Saves elements/<name>.png (RGBA). Usage: python3 extract_elements.py <project_dir>
 """
@@ -16,14 +17,12 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from provider import get_provider, run_jobs
-
-RMBG = "youchuan/v8.1/remove-background"
+import cutout
 
 
 def apply_erase(elem, bbox, erase):
     """Erase (feathered) sub-regions from a cut element, given in CARD coords.
-    Used to remove an object that youchuan pulled in with the subject
+    Used to remove an object the cut-out pulled in with the subject
     (e.g. a trophy embedded in the player cutout)."""
     import numpy as np
     ox, oy = bbox[0], bbox[1]
@@ -42,7 +41,6 @@ def run(project_dir):
     card = Image.open(spec["card"]).convert("RGBA")
     ed = os.path.join(project_dir, "elements"); os.makedirs(ed, exist_ok=True)
 
-    prov = get_provider(spec.get("provider"))
     for el in spec["elements"]:
         name, bbox, mode = el["name"], el["bbox"], el.get("mode", "crop")
         crop = card.crop(tuple(bbox))
@@ -50,11 +48,7 @@ def run(project_dir):
         crop.save(raw)
         out = os.path.join(ed, f"{name}.png")
         if mode == "cutout":
-            url = prov.upload(raw)
-            res = run_jobs(prov, {name: lambda u=url: prov.remove_bg(RMBG, u)},
-                           poll_s=3, stall_s=60, max_retries=2, deadline_s=180)[name]
-            if res:
-                prov.download(res, out)
+            cutout.remove_bg(raw, out)
             elem = Image.open(out).convert("RGBA")
         else:
             elem = crop
@@ -71,6 +65,6 @@ def run(project_dir):
 
 
 if __name__ == "__main__":
-    proj = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-        os.path.dirname(__file__), "..", "out", "cr7-act")
-    run(os.path.abspath(proj))
+    if len(sys.argv) < 2:
+        sys.exit("usage: python3 extract_elements.py <project_dir>")
+    run(os.path.abspath(sys.argv[1]))

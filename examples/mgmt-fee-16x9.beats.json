@@ -1,0 +1,143 @@
+{
+  "project": "mgmt-fee",
+  "topic": "What a management fee is in private equity",
+  "language": "en",
+  "aspect": "16:9",
+  "style": "collage",
+  "provider": "higgsfield_cli",
+  "image_model": "nano_banana_flash",
+  "image_resolution": "1k",
+  "credit_cap": 15,
+  "voice_char_cap": 600,
+  "theme": "newsprint-editorial",
+  "arc": "how_it_works",
+  "engine": "local",
+  "caption_style": "white",
+  "captions": true,
+  "beats": [
+    {
+      "id": 1,
+      "title_cn": "",
+      "title_en": "WIN OR LOSE",
+      "bg": "mustard yellow",
+      "feel": "a little cheeky, confident",
+      "hook": "surprising_claim",
+      "narration": "Most private equity funds charge a fee, win or lose.",
+      "shots": [
+        {
+          "id": "a",
+          "dur": 1,
+          "title": true,
+          "camera_move": "push_in",
+          "scene": "a cut-out man in a 1950s grey suit holding a leather briefcase, a vintage brass cash register, a tall stack of gold coins, and a torn stock-chart paper strip with a zigzag line"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title_cn": "",
+      "title_en": "THE MANAGEMENT FEE",
+      "bg": "cream white",
+      "feel": "clear, explanatory",
+      "hook": "",
+      "narration": "It's called the management fee. Usually about two percent a year, on the money investors promised the fund.",
+      "shots": [
+        {
+          "id": "a",
+          "dur": 1,
+          "title": true,
+          "camera_move": "pan",
+          "scene": "a cut-out hand passing a thick paper envelope to another hand, a fountain pen, a signed paper contract, and a tear-off wall calendar page"
+        },
+        {
+          "id": "b",
+          "dur": 1,
+          "from": "a",
+          "crop": "auto",
+          "camera_move": "static",
+          "stamp": "2% A YEAR",
+          "stamp_pos": [
+            0.72,
+            0.22
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title_cn": "",
+      "title_en": "THE MATH",
+      "bg": "deep red",
+      "feel": "punchy, numeric",
+      "hook": "",
+      "narration": "On a one billion dollar fund, that's twenty million dollars, every single year.",
+      "shots": [
+        {
+          "id": "a",
+          "dur": 1,
+          "title": true,
+          "camera_move": "pull_out",
+          "scene": "a giant cut-out vintage bank vault door, piles of paper banknotes tied with string, a small cut-out accountant with an adding machine",
+          "stamp": "$1 BILLION FUND",
+          "stamp_pos": [
+            0.2,
+            0.1
+          ]
+        },
+        {
+          "id": "b",
+          "dur": 1,
+          "from": "a",
+          "crop": [
+            0.55,
+            0.31,
+            1.0,
+            0.76
+          ],
+          "camera_move": "push_in",
+          "stamp": "$20 MILLION A YEAR",
+          "stamp_pos": [
+            0.3,
+            0.3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title_cn": "",
+      "title_en": "WHAT IT PAYS FOR",
+      "bg": "teal",
+      "feel": "busy, behind the scenes",
+      "hook": "",
+      "narration": "It pays for the team, the offices and the hunt for deals.",
+      "shots": [
+        {
+          "id": "a",
+          "dur": 1,
+          "title": true,
+          "camera_move": "parallax",
+          "scene": "three cut-out office workers in 1950s clothes at typewriters, a small vintage office building, and a big magnifying glass over a folded paper map"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title_cn": "",
+      "title_en": "CARRIED INTEREST",
+      "bg": "mustard yellow",
+      "feel": "payoff, satisfied",
+      "hook": "",
+      "narration": "The big payday comes later: a share of the profits, called carried interest.",
+      "shots": [
+        {
+          "id": "a",
+          "dur": 1,
+          "title": true,
+          "camera_move": "static",
+          "scene": "a small illustrated cut-out man in a 1950s suit carrying a big slice of a paper pie chart on his shoulder, a gold trophy, and a fat cloth money bag; the small man is the only person in the picture"
+        }
+      ]
+    }
+  ]
+}

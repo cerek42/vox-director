@@ -6,9 +6,13 @@ inside generated collage posters — "cutout roll".
 Where A-roll re-styles a talking-head VIDEO (performance preserved) and B-roll
 generates posters from TEXT alone, C-roll takes a single PHOTO: the subject is
 cut out as a PHOTOGRAPHIC sticker (never redrawn) and the collage world is
-generated around it per beat, via an image-EDIT model. The posters then animate
-through the normal clips.py stage — this script also writes an `anchor_freeze`
-guard into beats.json so the motion prompts keep the subject frozen.
+generated around it per beat, via an image model with the photo as a reference
+(Higgsfield Nano Banana 2 with image_references). The posters then animate
+through local_clips.py like any other poster: the code engine never redraws
+the photo, so the face or label stays exactly as generated.
+
+THIS FORK: kept, untested. It was ported to the Higgsfield provider but no
+credits were spent on it. Price it first with VOX_DRY_RUN=1.
 
 Validated 2026-07-17 on two real productions (a product bottle; a portrait →
 paper-doll explainer). Three hard-won prompt rules are baked in below:
@@ -17,9 +21,8 @@ paper-doll explainer). Three hard-won prompt rules are baked in below:
   2. Halftone/print texture bleeds onto the face unless you explicitly scope
      it to the background.
   3. For portraits, clothing must be locked too, or the paper-doll body drifts.
-And one from the product run: label typography survives the edit but can be
-re-lettered by the VIDEO stage — hence the LABEL/FACE FREEZE line that this
-script hands to clips.py.
+And one from the product run: label typography survives the edit. (Upstream also
+wrote a FREEZE line for its video stage; this fork has no video stage.)
 
 beats.json additions (see SKILL.md "C-roll mode"):
   "mode": "croll",
@@ -35,9 +38,7 @@ import os
 import sys
 
 from provider import get_provider, run_jobs
-from styles import compose_collage_prompt, resolve_theme, image_params
-
-EDIT_MODEL = "google/nano-banana-2/edit"   # fallback: openai/gpt-image-2/edit
+from styles import compose_collage_prompt, resolve_theme
 
 FACE_LOCK = (
     "The person's face and hair from the attached photo are cut out as a PHOTOGRAPHIC "
@@ -63,18 +64,6 @@ CROLL_GUARDS = (
     "completely UNREADABLE blurred micro-text. No readable text anywhere in the image."
 )
 
-# Written into beats.json for clips.py to inject into every motion prompt.
-FREEZE = {
-    "portrait": ("FREEZE the photographic face sticker — it is a frozen layer, "
-                 "pixel-identical to the still for the entire duration; never redraw, warp "
-                 "or animate the face; the paper-doll body may shift slightly at its joints."),
-    "product": ("FREEZE the photographic subject sticker and its label — a frozen layer, "
-                "pixel-identical to the still for the entire duration; every letter of the "
-                "label stays exactly as in the still; it may only settle gently with its "
-                "drop shadow."),
-}
-
-
 def build_lock(doc):
     kind = doc.get("croll_subject", "portrait")
     if kind == "product":
@@ -96,8 +85,12 @@ def run(project_dir):
     with open(bpath) as f:
         doc = json.load(f)
     photo = doc["anchor_photo"]
+    if not os.path.isabs(photo) and not os.path.exists(photo):
+        photo = os.path.join(project_dir, photo)       # relative to the project folder
+    photo = os.path.abspath(photo)
     aspect = doc.get("aspect", "9:16")
-    img_model = doc.get("image_model", EDIT_MODEL)
+    prov = get_provider(doc.get("provider"), project_dir, doc.get("credit_cap"))
+    img_model = doc.get("image_model") or prov.default_edit_model
     img_res = doc.get("image_resolution", "2k")
     theme = resolve_theme(doc.get("theme")) or {}
     collage_style = theme.get("idiom") or doc.get("collage_style", "newsprint-editorial")
@@ -105,15 +98,13 @@ def run(project_dir):
     kf_dir = os.path.join(project_dir, "keyframes")
     os.makedirs(kf_dir, exist_ok=True)
 
-    prov = get_provider(doc.get("provider"))
-    photo_url = photo if photo.startswith("http") else prov.upload(photo)
-    doc["anchor_photo_url"] = photo_url
-    doc["anchor_freeze"] = FREEZE[kind]
+    photo_ref = prov.upload(photo)                 # upload id, used as an image reference
+    doc["anchor_photo_ref"] = photo_ref
 
     specs, by_key = {}, {}
     for beat in doc["beats"]:
         for shot, key in shots_of(beat):
-            if shot.get("keyframe_url"):
+            if shot.get("keyframe_path") and os.path.exists(shot["keyframe_path"]):
                 continue
             world = compose_collage_prompt(shot["scene"], "", "",
                                            beat.get("bg", "flat cream paper"), aspect,
@@ -124,15 +115,17 @@ def run(project_dir):
             prompt = lock + world + CROLL_GUARDS
             shot["keyframe_prompt"] = prompt
             specs[key] = (lambda p=prompt: prov.submit_image(
-                img_model, p, images=[photo_url], **image_params(img_model, aspect, img_res)))
+                img_model, p, **prov.image_refs([photo_ref]),
+                **prov.image_params(img_model, aspect, img_res)))
             by_key[key] = shot
 
-    done = run_jobs(prov, specs, poll_s=3, stall_s=90, max_retries=2, deadline_s=420)
+    done = run_jobs(prov, specs, poll_s=4, stall_s=120, max_retries=1, deadline_s=600)
 
     for key, url in done.items():
         if not url:
             continue
-        dest = os.path.join(kf_dir, f"kf_{key}.jpg")
+        ext = os.path.splitext(url.split("?")[0])[1] or ".png"
+        dest = os.path.join(kf_dir, f"kf_{key}{ext}")
         prov.download(url, dest)
         shot = by_key[key]
         shot["keyframe_url"] = url

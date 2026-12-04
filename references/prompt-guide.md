@@ -1,8 +1,9 @@
 # Prompt Guide — the heart of the Vox collage look
 
-Two prompts decide whether the film reads as a real Vox collage or a moving poster: the
-**image prompt** (makes the collage look) and the **video/motion prompt** (makes it move like
-collage). Get these right and the rest is plumbing.
+The image prompt decides whether the film reads as a real Vox collage or a flat poster.
+In this fork there is no motion prompt: all motion is code (`references/local-engine.md`), and
+the code can only move the pieces the image actually has. So the image prompt carries
+everything.
 
 This one file is the whole **LOOK layer** — the prompt *structures*, the *vocabulary* that
 fills them, and the ready-made *theme presets*. (The **STORY layer** — narrative arcs, pacing,
@@ -14,8 +15,8 @@ Everything below sits on top of the **common Vox constraints** (never drop these
 > 3D, NOT CGI, NOT photoreal** · keep print grain · headline text baked in **"quotes"**.
 
 - [1. Image prompt — structure + vocabulary](#1-image-prompt)
-- [2. Video / motion prompt — structure + vocabulary](#2-video-prompt)
-- [3. Why layering the image is what unlocks good AI motion](#3-layering)
+- [2. Video prompt: removed in this fork](#2-video-prompt)
+- [3. Why layering the image is what unlocks good motion](#3-layering)
 - [4. Real people](#4-real-people)
 - [5. Theme presets — combine the dimensions](#5-themes)
 
@@ -103,113 +104,29 @@ https://docs.bfl.ml/guides/prompting_summary · Midjourney https://docs.midjourn
 
 ## 2. Video prompt
 
-The motion prompt turns "pan a poster" into "a living collage". Use the **5-axis** structure
-(this is the structure from the reference cr7 Omni prompt — all five axes matter, especially
-**feel** and **color**, which set mood and palette movement):
-
-```
-[GOAL] Animate this still into a mixed-media collage MOTION GRAPHIC. Keep it flat 2D paper,
-       NOT 3D, no photoreal.
-
-[AXIS 1 · CAMERA]   one smooth continuous move for this shot: {slow push-in | lateral
-                    parallax pan | slow rise}.
-[AXIS 2 · MOVEMENT] layered paper cut-outs drift with visible drop-shadow parallax; elements
-                    and geometric scraps bob/settle gently on the beat; halftone dots pulse;
-                    torn edges and tape flutter; a breathing quality.
-[AXIS 3 · AESTHETIC]preserve the torn-paper / tape / halftone / newspaper / paper-stencil
-                    textures exactly; keep the bold flat background.
-[AXIS 4 · FEEL]     {emotional tone of this beat} — e.g. tender / triumphant / cinematic
-                    editorial, "a page from a scrapbook".
-[AXIS 5 · COLOR]    {this beat's palette}, high contrast; if part of an arc, name where it
-                    sits (aged sepia → bold pop → champion gold).
-
-[CONSTRAINTS] keep the layout, the seal and ALL on-screen text perfectly stable and legible;
-              ONE smooth continuous move — absolutely NO sudden zoom snaps, NO jump-cuts, NO
-              teleporting/re-framing inside the shot; no new objects, no morphing, no drift.
-```
-
-### Techniques
-- **The MOVEMENT axis is the lever** that makes Omni move *layers* (parallax) instead of
-  sliding the whole frame. Name the layered paper motion explicitly.
-- **FEEL and COLOR are not decoration** — they steer the model's pacing and grade. A "tender,
-  sepia" beat animates slower and warmer than a "triumphant, gold" beat. Don't drop them.
-- **The CONSTRAINTS axis prevents the common breaks**: text wobble, 3D drift, and the big one
-  — internal jump-cuts.
-- **Never write "snap / punch-in / slam / quick zoom".** Omni over-reacts and generates a
-  jump *inside* the shot that reads as a one-frame flash. Ask for ONE smooth continuous move.
-- **Don't rely on the video model for text** — it's already baked in the keyframe; just tell
-  the model to keep it stable.
-- **One move per shot.** For richer editing, cut between multiple short shots (wide + detail)
-  rather than asking one clip to do a complex timeline.
-
-### The full axis vocabulary (the 5 axes above, expanded with the STABILITY axes)
-The core 5 axes set mood and motion; the extra axes below (⭐⭐) are what actually control
-STABILITY — they fix the loop / text-wobble / morph failures. Pick phrasing per axis.
-
-| Axis | Controls | Vocab / phrasing |
-|---|---|---|
-| **Motion amplitude** ⭐⭐ | THE anti-morph/anti-text-warp lever | `very subtle` · `minimal` · `moderate` · "~5% movement" · avoid `intense/large/explosive` near text |
-| **Camera move** | how the camera travels | **safe for flat paper:** static/locked-off · slow push-in/pull-out · slow pan/tilt · subtle parallax truck. **Bold (bend 2D toward fake 3D, use with `constraints: loose` + re-roll):** orbit · crane · dolly-zoom · roll · 3D arc |
-| **Shot size / angle** | framing | full poster in frame (default) · slow push to a detail · **eye-level straight-on (default)** · overhead (reads as paper on a table) |
-| **Element motion** | what moves inside | **safe paper-native verbs:** drift · sway · ripple · flutter · slide · pivot (rigid) · bob · pulse · shimmer · settle · parallax between layers. **Bold (loose + re-roll):** warp · transform · morph · vortex · explode |
-| **Speed / easing** | tempo | slow · gentle · continuous · ease-in-ease-out · (risky: quick/snap/whip) |
-| **Lighting-over-time** | best "safe motion" for flat art | soft light sweep across the surface · gentle shadow drift · subtle flicker/glow pulse |
-| **Dimensional lock** ⭐ | keep it flat | "flat 2D, camera parallel to the poster, no 3D rotation, no perspective change; paper layers parallax only, elements slide/pivot as rigid flat paper, do not bend or morph" |
-| **Stability anchors** ⭐⭐ | protect text/layout | "the printed headline, logo and layout stay sharp, legible and perfectly stable — do not redraw, distort or move the lettering" |
-| **Shot structure** | cuts / loop | "single continuous shot, no cuts, no scene changes" · one-way: add a **motion endpoint** ("…then settles into place") · seamless loop: say "looping video" (Luma) |
-
-### Best-practice rules that fix our bugs (all from official guides)
-1. **Describe motion, not the picture.** The still already has subject/scene/text/style —
-   restating them (esp. the text) makes the model re-synthesize and warp them. (Runway, Veo, Kling.)
-2. **One camera move + one action per shot.** Multiple simultaneous moves = instability/morph.
-   (Sora, Seedance: "specify only 1 type of camera movement… increases image instability".)
-3. **Keep amplitude small; motion physically plausible.** (Kling, Seedance: "slow, gentle,
-   coherent subtle movements… avoid high-burst, large-dynamic actions".)
-4. **Positive phrasing only for Omni/Veo/Runway** — "no/don't" backfires ("may result in the
-   opposite"). **Kling & Seedance DO support negative prompts.** Know your model.
-5. **Text:** don't ask the video model to render text; anchor it as stable; keep motion away
-   from the text region; **for critical text, overlay in post.** (Cross-source.)
-6. **Anti-loop:** give a one-way move a settle endpoint, or say "single continuous"; short
-   clips shouldn't over-script per-second beats. (Kling, Runway Gen-4.)
-7. **Flat-collage:** name the style ("flat 2D paper cutout animation, rigid paper layers")
-   and lock dimensionality → steers the model away from 3D morphing. (Storyblocks + rules above.)
-
-**One-line video structure** (I2V, adapted): `[SHOT SIZE+ANGLE] + [CAMERA MOVE + AMPLITUDE] +
-[ELEMENT MOTION + SPEED/EASING] + [LIGHTING-OVER-TIME] + [AESTHETIC/TEXTURE + DIMENSIONAL LOCK] +
-[FEEL] + [COLOR] + [STABILITY ANCHORS] + [SHOT STRUCTURE/LOOP]`.
-Sources: Runway https://help.runwayml.com/hc/en-us/articles/39789879462419 · Kling I2V
-https://kling.ai/quickstart/image-to-video-guide · Seedance https://docs.byteplus.com/en/docs/ModelArk/2222480 ·
-Veo https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-veo-3-1 ·
-Sora https://developers.openai.com/cookbook/examples/sora/sora2_prompting_guide · StudioBinder camera
-glossary https://www.studiobinder.com/blog/different-types-of-camera-movements-in-film/
+Removed in this fork. Upstream sent each poster to an image-to-video model with a motion
+prompt; here every frame is drawn in code, so there is no motion prompt to write. Per-shot
+motion is set with `camera_move` and `stamp` in beats.json (see `beat-layer.md` and
+`local-engine.md`).
 
 ---
 
 ## 3. Layering
 
-Common question: *"can I feed a background + separate component images to the video model to
-get dramatic component motion?"* In practice, no — Omni/Kling `reference-to-video` is
-**generative**, not a layer compositor: it reinterprets the refs and invents its own motion,
-so you get *less* control, not more. For controlled per-element choreography, use the local
-engine (`references/local-engine.md`).
-
-But there's a real lever within the standard path: **the more clearly layered your keyframe
-is, the more layered motion the video model can produce.** Distinct cut-outs with edges and
-shadows → the model can drift them at different depths (parallax) → "living collage". A flat,
-blended image → only a whole-frame pan is possible. So push the *layering* in the image
-prompt (§1) if you want livelier auto-motion.
+The code engine moves the pieces Apple Vision can find in the poster. Distinct cut-outs with
+visible edges, shadows and some flat background between them come out as separate pieces and
+each one gets its own entrance. A blended scene, or pieces that all overlap, comes out as one
+mass: it can only land as a whole. So push the *layering* in the image prompt (section 1):
+"3 to 5 distinct cut-out pieces with some of the flat background visible between them"
+(`keyframes.py` adds this line).
 
 ---
 
 ## 4. Real people
 
-Real-person keyframes are fine to *generate* (use web-search grounding or a reference photo
-with an edit model to anchor the face). The catch is *animation*: Google (Omni) and ByteDance
-(Seedance) refuse recognizable celebrities / brand logos ("prohibited contents" /
-"digital-rights"). Two ways through:
-- **Kling O3 pro** allows real people — set it as `video_model` (simplest).
-- **Local engine** — animating cut-outs frame-by-frame never touches a video model's content
-  filter, and gives full control. Best when you also want dramatic element choreography.
+The code engine has no content filter, so real people and logos animate like anything else.
+Whether to depict a real person is a separate decision for the owner; generic, invented
+figures are the default.
 
 ---
 
@@ -235,17 +152,8 @@ shape, materials, surface reflections and every word of its label typography pix
 Do not redraw, restyle or repaint the subject or its label. Re-style ONLY the world around
 it as printed paper collage."
 
-**ANCHOR FREEZE (the video stage).** Image-edit keeps label typography intact, but the
-image-to-video stage can quietly re-letter it (observed: "PARFUM" → "PAREUM") or re-time a
-face. Every C-roll motion prompt therefore carries a freeze line — "the photographic
-sticker (and every letter of its label) is a frozen layer, pixel-identical to the still for
-the entire duration" — written into beats.json as `anchor_freeze` and injected by
-`clips.py`. Extract a frame per clip and re-check the letters anyway.
-
-Note the permission split (same spirit as A-roll's face rule): edit models will *carry* a
-real face/product verbatim but Omni refuses to *repaint* one — a halftone-textured face was
-rejected at the video stage regardless of phrasing, and Kling accepts it but drifts the
-identity. Photographic-sticker treatment is the reliable lane.
+The code engine never redraws a poster, so the face or label stays exactly as the image
+model made it. Check the poster itself for a redrawn face or a re-lettered label.
 
 ---
 

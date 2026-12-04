@@ -26,3 +26,6 @@ PROMO_SUBMISSIONS.md
 references/*
 !references/*.md
 references/PIPELINE_PLAYBOOK.md
+
+# local build cache (Swift cutout binary)
+.cache/
