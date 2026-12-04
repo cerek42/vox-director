@@ -34,6 +34,22 @@ Higgsfield also has `image_background_remover` (1 credit). It is not used: Visio
 5. `higgsfield account status --json` holds the account email as well as the credits: print
    only the credits.
 
+## Higgsfield API and Kie.ai (providers `higgsfield_api`, `kie`)
+
+1. **The API wallet is not the app credits.** On 2026-12-04 every API job failed with "Your
+   credit balance is too low" while the CLI still had app credits. The failure is free; the
+   provider books a refund row and does not resubmit.
+2. **Nano Banana is not on the Higgsfield API.** `nano-banana-2/text-to-image`,
+   `nano-banana-pro` and `nano-banana-pro/edit` answer 503 `model_disabled` on the estimate
+   call; `GET /models` does not list them. Use the CLI or Kie for Nano Banana.
+3. **The API ignores unknown body fields.** To learn a model's fields, send a wrong type to the
+   free estimate call: a known field is refused with its allowed values. The Seedream and Qwen
+   edit endpoints take no `aspect_ratio`; text-to-image Seedream takes no `image_urls`.
+4. **Image estimates answer `{"usd": "0.054"}`**, a string. The provider reads it.
+5. **Kie ids have no `google/` prefix for Nano Banana 2**: `nano-banana-2`, `nano-banana-2-1`.
+   Kie's resolution values are upper case (`1K`); its default output is jpg, so the provider
+   asks for png.
+
 ## Apple Vision cut-outs
 
 - Vision returns one instance per salient object: people and distinct objects on a flat

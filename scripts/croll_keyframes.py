@@ -89,7 +89,8 @@ def run(project_dir):
         photo = os.path.join(project_dir, photo)       # relative to the project folder
     photo = os.path.abspath(photo)
     aspect = doc.get("aspect", "9:16")
-    prov = get_provider(doc.get("provider"), project_dir, doc.get("credit_cap"))
+    prov = get_provider(doc.get("provider"), project_dir, doc.get("credit_cap"),
+                        usd_cap=doc.get("usd_cap"), video=doc.get("video"))
     img_model = doc.get("image_model") or prov.default_edit_model
     img_res = doc.get("image_resolution", "2k")
     theme = resolve_theme(doc.get("theme")) or {}

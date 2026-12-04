@@ -43,8 +43,9 @@ def run(project_dir):
     with open(bpath) as f:
         doc = json.load(f)
     aspect = doc.get("aspect", "16:9")
-    prov = get_provider(doc.get("provider"), project_dir, doc.get("credit_cap"))
-    img_model = doc.get("image_model") or prov.default_image_model   # nano_banana_flash | nano_banana_2_lite
+    prov = get_provider(doc.get("provider"), project_dir, doc.get("credit_cap"),
+                        usd_cap=doc.get("usd_cap"), video=doc.get("video"))
+    img_model = doc.get("image_model") or prov.default_image_model   # provider id, or "default" / "cheap"
     img_res = doc.get("image_resolution", "1k")       # 1k (default) | 2k | 4k
     style = doc.get("style", "painterly")
     theme = resolve_theme(doc.get("theme")) or {}   # theme preset -> full look bundle

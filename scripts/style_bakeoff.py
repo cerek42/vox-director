@@ -33,7 +33,8 @@ def run(project_dir, styles=None, beat_index=0):
     with open(os.path.join(project_dir, "beats.json")) as f:
         doc = json.load(f)
     aspect = doc.get("aspect", "16:9")
-    prov = get_provider(doc.get("provider"), project_dir, doc.get("credit_cap"))
+    prov = get_provider(doc.get("provider"), project_dir, doc.get("credit_cap"),
+                        usd_cap=doc.get("usd_cap"), video=doc.get("video"))
     img_model = doc.get("image_model") or prov.default_image_model
     img_res = doc.get("image_resolution", "1k")
     beat = doc["beats"][beat_index]

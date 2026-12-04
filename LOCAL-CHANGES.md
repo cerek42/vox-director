@@ -11,6 +11,9 @@ Luka, 2026-12-04: "instead of using the Atlas Cloud Key, you can rewrite the ski
 anything else like Higgsfield CLI, Higgsfield API, Kie or whatever. ... we're going to use the
 same 11Labs key for this."
 
+Luka, 2026-12-04, second pass: "you can make VoxDirector work with all three providers"
+(Higgsfield CLI, Higgsfield API, Kie.ai; voice stays ElevenLabs).
+
 Standing rules for this format: AI-generated images are fine, but everything that moves must
 be code. No AI video clips, no image-to-video, no lip-synced hosts. No generated music beds.
 
@@ -23,7 +26,7 @@ be code. No AI video clips, no image-to-video, no lip-synced hosts. No generated
 - New `scripts/higgsfield_cli.py`: a thin client for the logged-in `higgsfield` CLI (`cost`,
   `create`, `get`, `upload`, `balance`, `download`). Handles the CLI's create response, a bare
   JSON list of job ids.
-- `scripts/provider.py` rewritten: `HiggsfieldCLIProvider` is the default and only backend.
+- `scripts/provider.py` rewritten: `HiggsfieldCLIProvider` is the default backend.
   Default model `nano_banana_flash` (Nano Banana 2, 1.5 credits at 1k); `nano_banana_2_lite`
   (1 credit) works via `image_model`. Old upstream model ids in beats.json map to Higgsfield
   job types. `submit_video`, `submit_audio` and `remove_bg` are gone from the interface.
@@ -33,7 +36,40 @@ be code. No AI video clips, no image-to-video, no lip-synced hosts. No generated
   creating anything.
 - `run_jobs`: never resubmits a stalled job (it may still bill); resubmits a failed job at most
   once, through the cap; a refused or failed create no longer abandons the rest of the batch.
-- No Kie provider (optional; not added).
+
+### Providers: Higgsfield API and Kie.ai (second pass)
+- `scripts/provider.py` adds `higgsfield_api` and `kie` beside `higgsfield_cli` (still the
+  default), chosen with beats.json `"provider"`. The pipeline has no command-line flag, so none
+  was added.
+- Both go through the motion library's clients (`scripts/higgs`, and the `kie.py` that
+  `scripts/kie` runs). The library is found through `~/.config/motion-library/root` at run time
+  and imported lazily: without it these two refuse with a clear message and `higgsfield_cli`
+  still works. The library itself is unchanged.
+- Spend: each image is priced first; refused past the project's `usd_cap` (beats.json, env
+  `VOX_USD_CAP`, default $1.00, the owner's per-video limit for generated images) and past the
+  library's caps through its `check_caps` (per call, per video with its overrides, per day,
+  PAUSE file); booked through its `book` to the shared ledger with the video id (beats.json
+  `"video"`, else `vox-<project folder>`), and to `out/<project>/spend.jsonl`. Kie also gets a
+  per-video check its own batch command lacks, and a balance check before each image.
+- They skip the library's interactive "type yes" step (the clients are imported, not run),
+  so the paid run needs the owner's yes to the `VOX_DRY_RUN=1` total first.
+- The clients stop with `sys.exit`; the provider turns that into `ProviderError`, so one
+  refusal never ends a batch. A failed Higgsfield API job gets the library's refund row
+  ("assumed not charged"). A failure marked final (an empty wallet) is not resubmitted.
+- Models, confirmed 2026-12-04. Higgsfield API: `GET /models` and the free estimate call
+  (a wrong type on a known field is refused; unknown fields are silently ignored, so only
+  confirmed fields are sent). Nano Banana 2 (`nano-banana-2/text-to-image`) and Nano Banana
+  Pro answer `model_disabled` and are not listed, so the default is Seedream 5.0 Pro
+  (`bytedance/seedream/v5.0/pro/text-to-image`, $0.054 at 1k; `.../pro/edit` takes
+  `image_urls` for references) and the cheap one is `z-image/turbo` ($0.015, no references).
+  Kie: Kie's docs give `nano-banana-2` (8/12/18 credits at 1K/2K/4K) and `nano-banana-2-1`
+  (4/6/9), references in `image_input`; the library's own table spells the first one
+  `google/nano-banana-2`. `nano-banana-2` was confirmed by a paid run.
+- `image_model` takes `"default"` or `"cheap"` on every provider; the CLI ids map to the same
+  class on the other two, so a project switches provider with one edit.
+- The library's `price()` cannot read image estimates (`"usd"` comes back as a string); the
+  provider reads that string and falls back to `price()` for anything else.
+- `run_jobs` prints a per-provider hint for a job still pending at the deadline.
 
 ### Background removal
 - New `scripts/cutout.swift` + `scripts/cutout.py`: free, local cut-outs with Apple Vision
@@ -119,9 +155,19 @@ be code. No AI video clips, no image-to-video, no lip-synced hosts. No generated
   the longest wait mid-film is 2.25 s.
 - Narration level after loudness normalisation: mean -17.4 dB, max -1.4 dB.
 
+## Provider test (2026-12-04, second pass)
+
+- `kie`: one poster (`nano-banana-2`, 1K, 16:9), 1376x768 PNG. Booked $0.04 (8 credits) on the
+  shared ledger; Kie charged exactly 8 credits.
+- `higgsfield_api`: no image. Seedream failed twice with "Your credit balance is too low" (the
+  API wallet is separate from the app credits the CLI uses); one `z-image/turbo` try failed
+  twice with "Generation failed". Each failure got its refund row, so the net booked is $0.
+- Free checks: dry runs on both, the `usd_cap` refusal, the library per-video refusal, a
+  missing library, a disabled model and a foreign model id.
+
 ## Not done or not tested
 
-- Kie provider: not added.
+- `higgsfield_api`: no image generated yet (wallet). `nano-banana-2-1` on Kie: priced only.
 - C-roll and the style bake-off: requests validated with `VOX_DRY_RUN=1`, no image generated.
 - `extract_elements.py` and `kenburns.py`: not run.
 - `nano_banana_2_lite`: priced (1 credit) but not generated.

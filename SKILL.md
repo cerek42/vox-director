@@ -3,7 +3,8 @@ name: vox-director
 description: >
   Turn ONE topic into a finished Vox-style paper-collage explainer or short ad: script,
   collage posters, motion, voice-over and captions. Posters come from an image model
-  (Higgsfield CLI, Nano Banana 2); every bit of motion is drawn in code (no video model);
+  (Higgsfield CLI by default, or the Higgsfield API or Kie.ai); every bit of motion is drawn
+  in code (no video model);
   the narrator is ElevenLabs; ffmpeg assembles. Use it whenever the user wants a "Vox style"
   video, a paper or torn-paper collage animation, a "motion collage", or a narrated explainer
   built from collage posters, even if they don't say "Vox". Two input modes: a topic
@@ -42,6 +43,9 @@ See `LOCAL-CHANGES.md` for what changed from upstream.
 
 - `higgsfield account status` works (the Higgsfield CLI is installed and logged in). Images bill
   the account's credits.
+- Only for `"provider": "higgsfield_api"` or `"kie"`: the motion library is installed
+  (`~/.config/motion-library/root` names it) and `HIGGSFIELD_API_KEY` or `KIE_API_KEY` is set
+  (same lookup as the ElevenLabs key below, then the library's own lookup).
 - `ELEVENLABS_API_KEY` is set in the environment, or in a file named by `VOX_ENV_FILE`, or in
   a `.env` at the repo root. Scripts read it at runtime and never print it.
 - `command -v ffmpeg ffprobe swiftc` (swiftc builds the Vision cut-out tool once; macOS 14+).
@@ -55,6 +59,7 @@ See `LOCAL-CHANGES.md` for what changed from upstream.
   (beats.json, else env `VOX_CREDIT_CAP`, else 20) is refused before it is created.
   `VOX_DRY_RUN=1` prices and validates every request and creates nothing. Stalled jobs are
   never resubmitted (they may still bill); failed jobs are resubmitted once, through the cap.
+  The `higgsfield_api` and `kie` providers bill in USD instead: see "Choosing a provider".
 - **Voice:** characters are counted before the one ElevenLabs call and refused above
   `voice_char_cap` (beats.json, else env `VOX_VOICE_CHAR_CAP`, else 1000). No automatic retry.
   A re-run with the same text reuses the saved audio and costs nothing.
@@ -140,10 +145,12 @@ all needed a video, lip-sync or music model, or the Atlas key.
   "project": "my-film", "topic": "...", "language": "en",
   "aspect": "16:9",                     // 16:9 | 9:16 | 1:1 | 3:4 | 4:3
   "style": "collage",
-  "provider": "higgsfield_cli",         // the only backend (scripts/provider.py)
-  "image_model": "nano_banana_flash",   // Nano Banana 2; or nano_banana_2_lite (1 credit, 1k only)
+  "provider": "higgsfield_cli",         // higgsfield_cli | higgsfield_api | kie
+  "image_model": "nano_banana_flash",   // the provider's id, or "default" / "cheap"
   "image_resolution": "1k",             // 1k | 2k | 4k (2k is 2 credits)
-  "credit_cap": 15,                     // hard cap for this project's images, in credits
+  "credit_cap": 15,                     // higgsfield_cli: hard cap for this project's images, in credits
+  "usd_cap": 1.0,                       // higgsfield_api, kie: hard cap for this project's images, in USD
+  "video": "vox-my-film",               // higgsfield_api, kie: id on the shared ledger (default vox-<folder>)
   "voice_char_cap": 600,                // hard cap for the narration, in characters
   "theme": "newsprint-editorial",       // the LOOK layer (styles.THEME_PRESETS)
   "arc": "how_it_works",                // the STORY skeleton (beat-layer.md)
@@ -174,11 +181,39 @@ all needed a video, lip-sync or music model, or the Atlas key.
 `dur` on a shot is a weight: `audio.py` shares the beat's measured span among its shots in
 that proportion (the plan is kept as `dur_plan`).
 
+## Choosing a provider
+
+Set `"provider"` in beats.json; every image stage uses it. There is no command-line flag.
+
+| Provider | Bills | `default` model | `cheap` model | References |
+|---|---|---|---|---|
+| `higgsfield_cli` (default) | app credits | `nano_banana_flash` (Nano Banana 2), 1.5 credits | `nano_banana_2_lite`, 1 credit | `image_references` |
+| `higgsfield_api` | API wallet, USD | `bytedance/seedream/v5.0/pro/text-to-image`, $0.054 | `z-image/turbo`, $0.015 (no references) | routed to `.../pro/edit` |
+| `kie` | Kie credits, USD | `nano-banana-2`, $0.04 | `nano-banana-2-1`, $0.02 | `image_input` |
+
+Prices are at 1k. `"image_model": "default"` or `"cheap"` picks the row's model, and the
+Higgsfield CLI ids (`nano_banana_flash`, `nano_banana_2_lite`) map to the same class on the
+other two, so switching providers needs one edit. Nano Banana 2 is not on the Higgsfield API
+(it answered `model_disabled` on 2026-12-04): for Nano Banana use the CLI or Kie.
+
+- Pick `higgsfield_cli` unless the app credits are low. Pick `kie` for Nano Banana billed in
+  USD. Pick `higgsfield_api` for Seedream or the cheap Z-Image drafts; its wallet is separate
+  from the app credits.
+- `higgsfield_api` and `kie` go through the motion library's clients: each image is priced
+  first, refused past `usd_cap` (beats.json, env `VOX_USD_CAP`, default $1.00) or past the
+  library's caps (per call, per video, per day, PAUSE file), and booked to the library's
+  shared ledger under `"video"` as well as to `out/<project>/spend.jsonl`. Kie's balance is
+  checked before each image.
+- These two skip the library's interactive "type yes" step, so get the owner's yes to the
+  `VOX_DRY_RUN=1` total before the paid run.
+
 ## Models (check them live)
 
 `higgsfield model list --image` lists image models; `higgsfield model get <job_type>` shows a
 model's params; `higgsfield generate cost <job_type> --prompt "..." --aspect_ratio 16:9`
 prices a request for free and rejects bad params.
+
+Higgsfield CLI (the other two providers: see "Choosing a provider"):
 
 | Job | Model | Cost |
 |---|---|---|
